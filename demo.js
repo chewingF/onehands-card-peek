@@ -103,7 +103,7 @@
         case 'opening': message = '正在翻开' + subject + '。'; break;
         case 'open': message = selected.name + '是' + selected.card.label + '。'; break;
         default:
-          if (grouped) message = '近边上捻一起看。向外划分牌，抓住露边划到另一侧可换位。';
+          if (grouped) message = '近边上捻一起看。向外划分牌，上牌往右划或下牌露边往左划可换位。';
           else if (hands.every(hand => hand.state === 'closed')) message = '近边上捻单看，轻点翻开。向内划可并牌，继续划过可换位。';
           else message = '从近边向上捻，松手扣回，轻点翻开。';
       }
@@ -373,10 +373,8 @@
     setPeel(press.hand, press.base, true);
   }
 
-  function beginSlide(press, direction) {
-    // A stroke starting in the overlap draws the sheet on that side. Keep
-    // that same sheet in hand if the player reverses through the stack.
-    if (grouped && press.overlaps) press.hand = hands[direction < 0 ? 0 : 1];
+  function beginSlide(press) {
+    // Keep the visible sheet picked on pointerdown, even when crossing the stack.
     const index = press.hand.index;
     press.mode = 'gather';
     press.inward = index === 0 ? 1 : -1;
@@ -412,7 +410,7 @@
     pointer = {
       id: event.pointerId, hand, grip: hit.grip, x: event.clientX, y: event.clientY,
       mode: 'pending', moved: false, held: false, base: hand.peel, distance: 0,
-      maySlide: cardsFlat(), overlaps: hit.overlaps,
+      maySlide: cardsFlat(),
       touch: event.pointerType === 'touch'
     };
     holdTimer = setTimeout(() => {
@@ -442,7 +440,7 @@
           pointer.mode = 'ignore';
           return;
         }
-        beginSlide(pointer, Math.sign(dx));
+        beginSlide(pointer);
       } else if (Math.abs(rise) > 1.3 * Math.abs(dx)) {
         if (!pointer.grip || (rise <= 0 && hand.peel === 0)) {
           pointer.mode = 'ignore';

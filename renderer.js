@@ -1002,16 +1002,13 @@
       const x = 2*(clientX-rect.left)/rect.width-1, y = 1-2*(clientY-rect.top)/rect.height;
       if (x === lastX && y === lastY) return lastPoint;
       lastX = x; lastY = y; lastPoint = null;
-      let depth = 0, count = 0;
+      let depth = 0;
       for (let i = 0; i < sheets.length; i++) {
         const hit = materialAt(sheets[i],x,y);
-        if (!hit) continue;
-        count++;
-        if (hit.invW <= depth) continue;
+        if (!hit || hit.invW <= depth) continue;
         depth = hit.invW;
         lastPoint = {index:i,grip:hit.z >= -1e-7 ? boundaryGrip(hit) : null};
       }
-      if (lastPoint) lastPoint.overlaps = count > 1;
       return lastPoint;
     }
     let measuringSheet;
