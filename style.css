@@ -1,0 +1,127 @@
+:root {
+  color-scheme: dark;
+  --ink: #f2e6c8;
+  --muted: #d4cfb6;
+  --sans: "Source Sans 3", "Microsoft YaHei", system-ui, sans-serif;
+  --serif: "STIX Two Text", "Songti SC", SimSun, serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  color: var(--ink);
+  background-color: #12352a;
+  font-family: var(--sans);
+}
+main {
+  isolation: isolate;
+  position: relative;
+  min-height: 300px;
+  height: 100%;
+  height: 100svh;
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto;
+  background: radial-gradient(ellipse at 45% 36%, #acc4a719, transparent 66%),
+    linear-gradient(155deg, #0623190f, #05251b14 48%, #02130ec7);
+}
+main::before {
+  content: ""; position: absolute; z-index: -1; inset: 0;
+  background-image: var(--felt); background-size: 300px 300px;
+  opacity: .42; mix-blend-mode: soft-light; pointer-events: none;
+}
+header, .play-controls {
+  display: flex; justify-content: space-between; align-items: center;
+}
+header, footer {
+  padding-inline: max(env(safe-area-inset-left),clamp(18px,3.4vw,72px)) max(env(safe-area-inset-right),clamp(18px,3.4vw,72px));
+}
+header { padding-top: max(12px,env(safe-area-inset-top)); padding-bottom: 6px; min-height: clamp(62px,10svh,100px); }
+h1 { margin: 0; font: 500 clamp(29px,3.2vw,48px)/1 var(--serif); letter-spacing: .06em; }
+nav { display: flex; align-items: center; gap: clamp(10px,1.5vw,25px); }
+button {
+  border: 0; background: none; color: var(--muted); min-height: 44px; padding: 0 7px;
+  font: 500 clamp(15px,1.25vw,20px)/1.2 var(--serif); cursor: pointer;
+}
+button:hover, button[aria-pressed="true"], button[aria-expanded="true"] { color: #fff2cd; text-decoration: underline; text-underline-offset: 6px; }
+button:disabled { opacity: .48; cursor: default; text-decoration: none; }
+:focus-visible { outline: 2px solid #eedcb5; outline-offset: 3px; }
+.scene { position: relative; min-height: 0; }
+canvas { width: 100%; height: 100%; display: block; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; }
+canvas:focus-visible { outline: 1px dashed #e1d5b28a; outline-offset: -5px; }
+canvas[data-pointer-focus]:focus-visible { outline: 0; }
+canvas[data-hit="grip"] { cursor: grab; }
+canvas[data-hit="tap"] { cursor: pointer; }
+body[data-state="peeking"] canvas { cursor: grabbing; }
+body[data-all-open="true"] canvas { cursor: default; }
+footer {
+  display: grid; align-content: center; background: #071a14e0; border-top: 1px solid #abba9633;
+  padding-top: 14px; padding-bottom: max(14px,env(safe-area-inset-bottom));
+  min-height: clamp(68px,9svh,96px);
+}
+.play-controls { gap: 20px; }
+.inspect-controls, .hand-picker { display: flex; align-items: center; }
+.inspect-controls { gap: clamp(12px, 2vw, 36px); }
+.hand-picker { flex: none; border: 1px solid #abba9659; border-radius: 6px; padding: 2px; }
+.hand-picker button {
+  min-height: 32px; white-space: nowrap; padding-inline: 10px; border-radius: 3px;
+  font: 500 clamp(12px, 1.05vw, 16px)/1 var(--sans);
+}
+.hand-picker button[aria-pressed="true"] { background: #e3d8b9; color: #193328; text-decoration: none; }
+.bend-control { display: flex; align-items: center; gap: clamp(8px,1vw,16px); }
+.bend-control output { width: 4ch; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bend-control input:disabled + output { opacity: .48; }
+#help { color: var(--ink); margin: 0; font: 400 clamp(14px,1.35vw,21px)/1.6 var(--serif); }
+label { display: flex; align-items: center; gap: clamp(12px,1.7vw,26px); white-space: nowrap; color: var(--muted); font-size: clamp(13px,1.15vw,17px); }
+input[type="range"] { width: clamp(95px,19vw,360px); min-height: 32px; margin: 0; accent-color: #e7d7ae; cursor: pointer; }
+input:disabled { opacity: .48; cursor: default; }
+#problem { position: absolute; inset: 40% 10% auto; text-align: center; font-size: 16px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#tuning:not([hidden]) {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: clamp(20px, 5vw, 80px); margin-top: 10px; padding-top: 14px;
+  border-top: 1px solid #abba9633;
+}
+.parameter {
+  display: grid; grid-template-columns: 1fr auto; align-content: start; align-items: baseline;
+  color: var(--muted); font-size: clamp(13px, 1.15vw, 17px);
+}
+.parameter output { color: var(--ink); font-variant-numeric: tabular-nums; }
+.parameter input, .parameter small { grid-column: 1 / -1; }
+.parameter input { width: 100%; }
+.parameter small { color: #b9c3ac; font-size: 12px; }
+@media (max-width: 650px) {
+  footer { padding-top: 10px; padding-bottom: max(10px,env(safe-area-inset-bottom)); }
+  .play-controls { flex-direction: column; align-items: stretch; gap: 5px; }
+  #help { min-height: 3.2em; }
+  .inspect-controls { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 10px; }
+  .hand-picker button { padding-inline: 6px; min-height: 36px; }
+  .bend-control { display: grid; grid-template-columns: auto minmax(0,1fr) 4ch; gap: 6px; }
+  label { justify-content: space-between; }
+  input[type="range"] { width: min(62%,250px); min-height: 40px; }
+  .bend-control input { width: 100%; min-width: 0; }
+  #tuning:not([hidden]) { grid-template-columns: 1fr; gap: 5px; margin-top: 4px; padding-top: 8px; }
+  .parameter { grid-template-columns: 6.8em minmax(0,1fr) 4em; align-items: center; column-gap: 6px; }
+  .parameter label { grid-column: 1; grid-row: 1; }
+  .parameter > output { grid-column: 3; grid-row: 1; text-align: right; }
+  .parameter input { grid-column: 2; grid-row: 1; width: 100%; min-height: 34px; }
+  .parameter small { grid-row: 2; }
+}
+@media (max-width: 400px) {
+  nav { gap: 4px; }
+  nav button { padding-inline: 4px; }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  header { min-height: 42px; padding-block: 0; }
+  h1 { font-size: 25px; }
+  footer { min-height: 40px; padding-block: 3px; }
+  .play-controls { flex-direction: row; align-items: center; gap: 12px; }
+  .inspect-controls { display: flex; gap: 8px; }
+  .hand-picker button { min-height: 30px; }
+  .bend-control { display: flex; }
+  .bend-control input { width: clamp(62px, 12vw, 120px); }
+  #tuning:not([hidden]) { grid-template-columns: repeat(3, minmax(0,1fr)); column-gap: 12px; margin-top: 2px; padding-top: 5px; }
+  .parameter { grid-template-columns: 1fr auto; }
+  .parameter > output { grid-column: 2; }
+  .parameter input { grid-column: 1 / -1; grid-row: 2; min-height: 30px; }
+  .parameter small { grid-row: 3; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
