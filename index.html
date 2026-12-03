@@ -352,7 +352,6 @@ body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-avatar { border-color
 .oh-showcard .oh-index {inset:0;align-content:center;justify-content:center;gap:2px;}
 .oh-showcard .oh-index b { font-size:calc(var(--card-width)*.68);}
 .oh-showcard .oh-index i { font-size:calc(var(--card-width)*.44);}
-.oh-seat[data-speaking="true"] {z-index:6;}
 .oh-speech {
   --bubble-color:#f5eacf; --bubble-ink:#243b2f;
   position:absolute; z-index:5; width:max-content; max-width:min(60cqw,255px);
@@ -378,6 +377,7 @@ body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-avatar { border-color
 .oh-seat[data-seat="0"] {
   --diameter: clamp(24px,6.9cqw,33px); --seat-x:50%; top:auto; bottom:1%; transform:translateX(-50%); width:auto; min-width:90px; z-index:3;
 }
+.oh-seat[data-speaking="true"] { z-index:6; }
 .oh-hole { --card-width:clamp(32px,min(12.7cqw,9.8cqh),59px); padding:0 6px; }
 .oh-hole .oh-card:first-child { transform:rotate(-7deg);transform-origin:bottom right; }
 .oh-hole .oh-card + .oh-card { transform:rotate(7deg);transform-origin:bottom left; margin-left:-3px; }
@@ -435,7 +435,15 @@ body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-avatar { border-color
 
 .oh-expanded {
   --high-x: 15%; --mid-x: 12%; --low-x: 15%;
-  --high-y: 28%; --mid-y: 52%; --low-y: 70%; --top-y: 10%;
+  --high-y: 27%; --mid-y: 49%; --low-y: 70%; --top-y: 10%;
+  --top-spread: min(17%, 11cqh);
+}
+.oh-expanded[data-seat-count="7"] {
+  --high-x: 13%; --high-y: 39%;
+  --top-spread: min(22%, 16cqh);
+}
+.oh-expanded[data-seat-count="8"] {
+  --high-x: 23%; --high-y: 23.5%; --mid-y: 46.5%;
 }
 .oh-seat[data-spot] { --diameter:clamp(24px,min(8.6cqw,6.5cqh),48px); width:clamp(58px,22cqw,100px); grid-template-columns:minmax(0,1fr); }
 .oh-seat[data-spot$="-high"] { --inset-x:var(--high-x); --seat-y:var(--high-y); }
@@ -444,9 +452,9 @@ body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-avatar { border-color
 .oh-seat[data-spot^="left-"] { --seat-x:var(--inset-x); }
 .oh-seat[data-spot^="right-"] { --seat-x:calc(100% - var(--inset-x)); }
 .oh-seat[data-spot^="top-"] { top:max(3px,calc(var(--top-y) - 42px)); transform:translateX(-50%); }
-.oh-seat[data-spot="top-left"] { --seat-x:36%; }
+.oh-seat[data-spot="top-left"] { --seat-x:calc(50% - var(--top-spread)); }
 .oh-seat[data-spot="top-center"] { --seat-x:50%; }
-.oh-seat[data-spot="top-right"] { --seat-x:64%; }
+.oh-seat[data-spot="top-right"] { --seat-x:calc(50% + var(--top-spread)); }
 .oh-monogram {
   display:grid; place-items:center; border-radius:50%; color:#f4e8ca;
   font:600 calc(var(--diameter) * .54)/1 var(--serif);
@@ -465,8 +473,16 @@ body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-avatar { border-color
 }
 @media (orientation: landscape) {
   .oh-expanded {
-    --high-x:17%; --mid-x:9%; --low-x:22%;
-    --high-y:25%; --mid-y:53%; --low-y:72%; --top-y:15%;
+    --high-x:21%; --mid-x:9%; --low-x:22%;
+    --high-y:25%; --mid-y:49%; --low-y:72%; --top-y:15%;
+    --top-spread:10%;
+  }
+  .oh-expanded[data-seat-count="7"] {
+    --high-x:17%; --high-y:32%;
+    --top-spread:clamp(12%,21cqh,13.5%);
+  }
+  .oh-expanded[data-seat-count="8"] {
+    --high-x:28%; --high-y:28%; --mid-y:46%;
   }
   .oh-expanded .oh-board { --card-width:clamp(21px,min(7.8cqw,11cqh),69px); }
 }
@@ -479,7 +495,7 @@ body[data-phase="dealing"] .oh-seat[data-actor="true"] .oh-avatar { border-color
 }
 @media (orientation: landscape) {
   @container poker-table (max-height: 375px) {
-    .oh-expanded { height:100%; --low-x:15%; --high-y:22%; --mid-y:53%; --low-y:77%; }
+    .oh-expanded { height:100%; --low-x:15%; --high-y:22%; --low-y:77%; }
   }
 }
 </style>
@@ -4843,7 +4859,7 @@ window.OneHandsEnglish = Object.freeze({
     return element;
   }
 
-  function attach(hole, hand, {remember}) {
+  function attach(hole, hand, {remember, onCardsMove}) {
     const faces = [...hole.querySelectorAll('.oh-card')];
     const stage = hole.closest('.oh-stage');
     if (!stage || faces.length !== 2 || !window.CardPeekRenderer) return null;
@@ -4989,6 +5005,11 @@ window.OneHandsEnglish = Object.freeze({
         repaint();
       }
 
+      function cardBounds() {
+        if (!frame || contextLost || mucked || deals) return;
+        return [renderer.bounds(0), renderer.bounds(1)].filter(Boolean);
+      }
+
       function draw(time) {
         frameId = 0;
         for (const pose of poses) {
@@ -5020,6 +5041,9 @@ window.OneHandsEnglish = Object.freeze({
           const flight = flightsAt(time);
           renderer.render(poses,0,pinned,Math.min(1,slide),active,1,Math.max(0,slide-1),
             {fixedCamera:true,tablePitch,keepOpenStack:preferences.keepOpenStack,frame,flight});
+          if (onCardsMove && hole.parentElement.dataset.speaking === 'true') {
+            onCardsMove(cardBounds());
+          }
         } else {
           flightsAt(time);
         }
@@ -5359,7 +5383,7 @@ window.OneHandsEnglish = Object.freeze({
       }
 
       resting();
-      return {button,resting,cancel,destroy,fold,setMucked,startDeal,deal,finishDeal};
+      return {button,resting,cancel,destroy,fold,setMucked,startDeal,deal,finishDeal,cardBounds};
     }
   }
 
@@ -5729,7 +5753,10 @@ window.OneHandsEnglish = Object.freeze({
         if (!hand.hero || !hole.contains(hand.hero.button)) {
           hand.hero?.cancel();
           hand.hero?.destroy?.();
-          hand.hero = window.HeroHand3D?.attach(hole, hand, {remember: open => remember(hand, open)}) ??
+          hand.hero = window.HeroHand3D?.attach(hole, hand, {
+            remember: open => remember(hand, open),
+            onCardsMove: bounds => options.onHeroCardsMove?.(seat, bounds)
+          }) ??
             setUpHero(hole, hand);
         }
         if (state.outcome?.showdown && !player.folded && !hand.open) {
@@ -5769,7 +5796,10 @@ window.OneHandsEnglish = Object.freeze({
     }
   }
 
-  window.HandMotion = {mount, finish};
+  window.HandMotion = {
+    mount, finish,
+    heroCardBounds: element => tables.get(element)?.hero?.cardBounds?.()
+  };
 })();
 </script>
 <script>(() => {
@@ -6135,19 +6165,28 @@ window.OneHandsEnglish = Object.freeze({
     }
   }
 
-  // Prefer a tail above the speaker. On a short screen use the space beside their head.
-  function placeSpeech(element, seat, bubble) {
+  // Prefer the space above the speaker's profile and fall back to the sides.
+  function placeSpeech(element, seat, bubble, cardBounds) {
     const area = element.getBoundingClientRect();
     const parent = seat.getBoundingClientRect();
-    const head = seat.querySelector('.oh-portrait-wrap').getBoundingClientRect();
-    const holes = seat.querySelector('.oh-hole')?.getBoundingClientRect();
-    const anchor = holes && holes.bottom <= head.top + 9 ? holes : head;
+    const hero = seat.dataset.seat === '0';
+    const anchor = seat.querySelector(hero ? '.oh-player' : '.oh-portrait-wrap').getBoundingClientRect();
     const width = bubble.offsetWidth, height = bubble.offsetHeight, gap = 7;
     const cx = (anchor.left + anchor.right) / 2;
     const cy = anchor.top + Math.min(12, anchor.height / 3);
     const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
-    const obstacles = [...element.querySelectorAll('.oh-board,.oh-portrait-wrap,.oh-identity,.oh-hole,.oh-dealer,.oh-status,.oh-wager,.cm-dock .cm-pile,.cm-amount')]
+    const cards = hero ? cardBounds ?? HandMotion.heroCardBounds(element) : null;
+    const obstacles = [...element.querySelectorAll('.oh-board,.oh-portrait-wrap,.oh-identity,.oh-dealer,.oh-status,.oh-wager,.cm-dock .cm-pile,.cm-amount')]
       .map(node => node.getBoundingClientRect());
+    if (hero) obstacles.push(anchor);
+    if (cards?.length) {
+      for (const box of cards) {
+        obstacles.push(new DOMRect(box.left - gap, box.top - gap, box.width + 2 * gap, box.height + 2 * gap));
+      }
+    } else {
+      const hole = element.querySelector('.oh-hole:not([data-mucked="true"])');
+      if (hole) obstacles.push(hole.getBoundingClientRect());
+    }
     // Include nearby edges so a long wager can sit exactly between two occupied regions.
     const xs = new Set(), ys = new Set();
     const addX = x => xs.add(clamp(x, area.left + 3, area.right - width - 3));
@@ -6201,7 +6240,8 @@ window.OneHandsEnglish = Object.freeze({
     if (expanded) ChipMotion.finish(element);
     element.dataset.phase = state.phase;
     const frame = document.createElement('template');
-    frame.innerHTML = '<div class="oh-stage' + (expanded ? ' oh-expanded' : '') + '"><div class="oh-table-art" aria-hidden="true"><div class="rail"><div class="cloth"></div></div></div>' +
+    frame.innerHTML = '<div class="oh-stage' + (expanded ? ' oh-expanded' : '') + '" data-seat-count="' + state.seats.length +
+      '"><div class="oh-table-art" aria-hidden="true"><div class="rail"><div class="cloth"></div></div></div>' +
       '<div class="oh-board"><div class="pot"><span class="pot-chips" aria-hidden="true">' + potChips + '</span>' +
       '<span class="pot-label">' + (state.outcome ? '结算底池' : '总底池') + '</span><strong>' + pot + '</strong><small>BB</small></div>' +
       '<div class="oh-community" aria-label="公共牌">' + community + '</div>' +
@@ -6231,7 +6271,13 @@ window.OneHandsEnglish = Object.freeze({
         }
       }
     }
-    HandMotion.mount(element, state, options);
+    HandMotion.mount(element, state, {
+      ...options,
+      onHeroCardsMove(seat, bounds) {
+        const bubble = seat.querySelector('.oh-speech');
+        if (bubble) placeSpeech(element, seat, bubble, bounds);
+      }
+    });
     const motionDuration = expanded ? 0 : ChipMotion.mount(element, state, options);
     const bubble = element.querySelector('.oh-speech');
     if (bubble) {
