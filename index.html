@@ -5079,6 +5079,18 @@ window.OneHandsEnglish = Object.freeze({
         repaint();
       }
 
+      function finishPeekReturn() {
+        const returning = poses.filter(pose => pose.lift);
+        if (!returning.length) return false;
+        for (const pose of returning) {
+          pose.peel = 0;
+          pose.lift = null;
+        }
+        cancelAnimationFrame(frameId);
+        draw(now());
+        return true;
+      }
+
       function open(index) {
         if (button.disabled || mucked || slideTween || folding) return;
         if (poses[index].flip || poses[index].turn) return;
@@ -5143,7 +5155,13 @@ window.OneHandsEnglish = Object.freeze({
         if (!event.isPrimary || event.button !== 0 || button.disabled || mucked || press || slideTween) return;
         const withinButton = button.contains(event.target);
         if (!withinButton && (contextLost || !poses.some((_,index) => canCover(index)))) return;
-        const hit = pick(event);
+        let hit = pick(event);
+        const hitPose = hit && poses[hit.index];
+        // On a quick re-grab, the returning rim may still be above the finger.
+        // Finish that return and test the resting cards before rejecting the press.
+        if (withinButton && !contextLost && !hit?.grip && !hitPose?.flip && !hitPose?.turn && finishPeekReturn()) {
+          hit = pick(event) ?? hit;
+        }
         if (!hit || poses[hit.index].turn) return;
         const covering = canCover(hit.index);
         if (!covering && (!withinButton || poses[hit.index].flip)) return;
